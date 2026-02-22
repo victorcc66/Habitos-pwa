@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<!-- Viewport optimizado para iOS: sin zoom, sin rebote en scroll -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<title>Hábitos</title>
+
+<!-- ============================================================
+     PWA — META TAGS PARA SAFARI / iOS
+     ============================================================ -->
+<!-- Habilita modo standalone (sin barra de Safari) al añadir a inicio -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<!-- Estilo de la barra de estado: default | black | black-translucent -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<!-- Nombre que aparece bajo el ícono en la pantalla de inicio -->
+<meta name="apple-mobile-web-app-title" content="Hábitos" />
+<!-- Color del chrome del navegador (Android/Chrome) -->
+<meta name="theme-color" content="#f7f4ef" id="meta-theme-color" />
+<!-- Descripción para SEO / instalación -->
+<meta name="description" content="Seguimiento de hábitos en cadena" />
+
+<!-- Ícono para pantalla de inicio en iOS (apple-touch-icon) -->
+<link rel="apple-touch-icon" href="icon-180.png" />
+<!-- Íconos estándar PWA -->
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+<!-- Web App Manifest -->
+<link rel="manifest" href="manifest.json" />
+
+<!-- ============================================================
+     TIPOGRAFÍAS DEL SISTEMA (offline-safe, nativas en iOS)
+     Georgia    → display elegante equivalente a Cormorant
+     -apple-system → San Francisco, la fuente nativa de iOS
+     ============================================================ -->
+
+<style>
+/* ============================================================
+   VARIABLES & RESET
+   ============================================================ */
+:root {
+  --bg: #f7f4ef;
+  --surface: #edeae3;
+  --surface2: #e4dfd5;
+  --border: #d4cec4;
+  --text: #2c2a26;
+  --text-muted: #8a8378;
+  --accent: #6b5e4e;
+  --accent-light: #a0917f;
+  --danger: #b85450;
+  --check: #7a9e7e;
+  --shadow: 0 2px 20px rgba(44,42,38,.08);
+  --shadow-lg: 0 8px 40px rgba(44,42,38,.13);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --transition: .22s cubic-bezier(.4,0,.2,1);
+}
+
+[data-theme="dark"] {
+  --bg: #1a1815;
+  --surface: #222018;
+  --surface2: #2a2822;
+  --border: #3a3830;
+  --text: #e8e4dc;
+  --text-muted: #7a7570;
+  --accent: #c4b49a;
+  --accent-light: #8a7a68;
+  --danger: #c07470;
+  --check: #8ab88e;
+  --shadow: 0 2px 20px rgba(0,0,0,.3);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  min-height: 100%;
+  transition: background var(--transition);
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  transition: background var(--transition), color var(--transition);
+  overscroll-behavior: none;
+}
+
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+input  { font-family: inherit; }
+
+/* ============================================================
+   LAYOUT PRINCIPAL
+   ============================================================ */
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+  display: grid;
+  grid-template-columns: 48px 1fr 48px; /* izquierda | centro | derecha */
+  align-items: center;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+header h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--transition);
+}
+
+/* Engrane — ocupa la columna izquierda del grid */
+#gear-btn {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  transition: background var(--transition);
+  justify-self: start;
+}
+#gear-btn:hover { background: var(--surface2); }
+#gear-btn svg { width: 22px; height: 22px; stroke: var(--accent); fill: none; stroke-width: 1.8; transition: stroke var(--transition); }
+
+/* ============================================================
+   MENÚ DESPLEGABLE (SETTINGS)
+   ============================================================ */
+#settings-menu {
+  position: absolute;
+  top: 68px;
+  left: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 8px 0;
+  min-width: 200px;
+  z-index: 200;
+  opacity: 0;
+  transform: translateY(-8px) scale(.97);
+  pointer-events: none;
+  transition: opacity var(--transition), transform var(--transition);
+  transition: background var(--transition), border-color var(--transition), opacity var(--transition), transform var(--transition);
+}
+#settings-menu.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: all;
+}
+.menu-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 20px;
+  font-size: .88rem;
+  letter-spacing: .04em;
+  color: var(--text);
+  font-weight: 400;
+  transition: background var(--transition);
+}
+.menu-item:hover { background: var(--surface2); }
+.menu-item svg { width: 17px; height: 17px; stroke: var(--accent-light); fill: none; stroke-width: 1.8; flex-shrink: 0; }
+
+/* ============================================================
+   PÁGINAS (VISTAS)
+   ============================================================ */
+.page {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  padding: 28px 24px 120px;
+  animation: fadeIn .28s ease;
+}
+.page.active { display: flex; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ============================================================
+   VISTA: LISTAS PRINCIPALES
+   ============================================================ */
+#hint-copy {
+  font-size: .78rem;
+  color: var(--text-muted);
+  letter-spacing: .03em;
+  line-height: 1.6;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent-light);
+  margin-bottom: 28px;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+/* ============================================================
+   TARJETAS DE LISTA
+   ============================================================ */
+.lists-container, .items-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.list-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow);
+  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition), transform .15s;
+  cursor: pointer;
+}
+.list-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.list-card:active { transform: translateY(0); }
+
+/* Drag handle */
+.drag-handle {
+  color: var(--border);
+  cursor: grab;
+  flex-shrink: 0;
+  display: flex; align-items: center;
+  padding: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drag-handle:active { cursor: grabbing; }
+.drag-handle svg { width: 16px; height: 16px; }
+
+.list-card-title {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 500;
+  letter-spacing: .03em;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  transition: background var(--transition), color var(--transition);
+}
+.icon-btn:hover { background: var(--surface2); color: var(--text); }
+.icon-btn.danger:hover { background: #fdf0f0; color: var(--danger); }
+[data-theme="dark"] .icon-btn.danger:hover { background: #2e1a1a; }
+.icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+/* Contador de ítems */
+.list-count {
+  font-size: .75rem;
+  color: var(--text-muted);
+  background: var(--surface2);
+  padding: 3px 10px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  transition: background var(--transition);
+}
+
+/* ============================================================
+   ÍTEMS DE HÁBITO
+   ============================================================ */
+.habit-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow);
+  transition: background var(--transition), border-color var(--transition), opacity .2s;
+}
+.habit-item.done {
+  opacity: .65;
+}
+.habit-item.done .habit-name {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Checkbox personalizado */
+.check-wrap { flex-shrink: 0; }
+.custom-check {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color var(--transition), background var(--transition);
+  cursor: pointer;
+  background: transparent;
+}
+.custom-check.checked {
+  background: var(--check);
+  border-color: var(--check);
+}
+.custom-check svg { width: 13px; height: 13px; stroke: white; fill: none; stroke-width: 2.5; display: none; }
+.custom-check.checked svg { display: block; }
+
+.habit-name {
+  flex: 1;
+  font-size: .95rem;
+  letter-spacing: .02em;
+  color: var(--text);
+  min-width: 0;
+  word-break: break-word;
+  line-height: 1.5;
+  transition: color var(--transition);
+}
+
+/* Progreso en header de lista */
+#list-progress {
+  font-size: .8rem;
+  color: var(--text-muted);
+  letter-spacing: .04em;
+  margin-top: 4px;
+}
+#list-progress-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 99px;
+  margin: 10px 0 28px;
+  overflow: hidden;
+  transition: background var(--transition);
+}
+#list-progress-bar-fill {
+  height: 100%;
+  background: var(--check);
+  border-radius: 99px;
+  transition: width .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ============================================================
+   BOTONES FLOTANTES (FAB)
+   ============================================================ */
+.fab-area {
+  position: fixed;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 99;
+}
+
+.fab {
+  height: 50px;
+  border-radius: 99px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 22px;
+  font-family: var(--font-body);
+  font-size: .84rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-weight: 500;
+  box-shadow: 0 4px 20px rgba(44,42,38,.18);
+  transition: background var(--transition), transform .15s, box-shadow var(--transition);
+}
+.fab:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(44,42,38,.22); }
+.fab:active { transform: translateY(0); }
+
+.fab-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.fab-secondary {
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.fab svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; flex-shrink: 0; }
+
+/* ============================================================
+   BACK BUTTON
+   ============================================================ */
+#back-btn {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--text-muted);
+  font-size: .83rem;
+  letter-spacing: .04em;
+  padding: 4px 0;
+  margin-bottom: 6px;
+  width: fit-content;
+  transition: color var(--transition);
+}
+#back-btn:hover { color: var(--accent); }
+#back-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+/* ============================================================
+   TÍTULO DE LISTA DETAIL
+   ============================================================ */
+#list-detail-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2rem;
+  letter-spacing: .06em;
+  color: var(--text);
+  margin-bottom: 2px;
+  word-break: break-word;
+  transition: color var(--transition);
+}
+
+/* ============================================================
+   MODALES
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,24,21,.45);
+  backdrop-filter: blur(4px);
+  z-index: 300;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--transition);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal-sheet {
+  background: var(--bg);
+  border-radius: 22px 22px 0 0;
+  padding: 28px 24px 48px;
+  width: 100%;
+  max-width: 480px;
+  transform: translateY(30px);
+  transition: transform var(--transition), background var(--transition);
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+.modal-sheet h3 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: .06em;
+  margin-bottom: 20px;
+  color: var(--text);
+}
+
+.modal-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  font-size: .95rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition), background var(--transition);
+  appearance: none;
+}
+.modal-input:focus { border-color: var(--accent-light); }
+
+.modal-actions {
+  display: flex; gap: 10px; margin-top: 16px;
+}
+.btn-confirm {
+  flex: 1;
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-size: .88rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-weight: 500;
+  transition: background var(--transition);
+}
+.btn-confirm:hover { background: var(--accent-light); }
+.btn-cancel {
+  flex: 0 0 auto;
+  background: var(--surface2);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  font-size: .88rem;
+  letter-spacing: .04em;
+  transition: background var(--transition), color var(--transition);
+}
+.btn-cancel:hover { background: var(--border); color: var(--text); }
+
+/* ============================================================
+   ESTADO VACÍO
+   ============================================================ */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px 20px;
+  color: var(--text-muted);
+}
+.empty-state svg { width: 48px; height: 48px; stroke: var(--border); fill: none; stroke-width: 1.2; margin-bottom: 16px; }
+.empty-state p { font-size: .9rem; letter-spacing: .04em; line-height: 1.7; }
+
+/* ============================================================
+   DRAGGING STATE
+   ============================================================ */
+.dragging {
+  opacity: .45;
+  box-shadow: none !important;
+}
+.drag-over {
+  border-color: var(--accent-light) !important;
+}
+
+/* ============================================================
+   SCROLLBAR SUTIL
+   ============================================================ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* ============================================================
+   RESPONSIVE FINE-TUNING
+   ============================================================ */
+@media (max-width: 360px) {
+  header h1 { font-size: 1.3rem; }
+  .page { padding: 20px 16px 120px; }
+  .fab { padding: 0 16px; font-size: .78rem; }
+}
+
+/* ============================================================
+   PWA / iOS SAFARI — AJUSTES ESPECÍFICOS
+   ============================================================ */
+/* Eliminar highlight azul al tocar elementos en iOS */
+* { -webkit-tap-highlight-color: transparent; }
+
+/* Respetar el notch y la home bar (safe areas) */
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* En modo standalone (añadida a inicio) ocultar cualquier overflow */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; }
+}
+
+/* Evitar selección de texto al hacer drag */
+.drag-handle, .list-card, .habit-item {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     ESTRUCTURA HTML
+     ============================================================ -->
+<div id="app">
+
+  <!-- HEADER GLOBAL -->
+  <header>
+    <!-- Botón engrane -->
+    <button id="gear-btn" aria-label="Configuración">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+      </svg>
+    </button>
+
+    <h1>Hábitos</h1>
+  </header>
+
+  <!-- MENÚ DESPLEGABLE -->
+  <div id="settings-menu" role="menu">
+    <button class="menu-item" id="btn-export" role="menuitem">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar listas
+    </button>
+    <button class="menu-item" id="btn-import" role="menuitem">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Importar listas
+    </button>
+    <button class="menu-item" id="btn-theme" role="menuitem">
+      <svg viewBox="0 0 24 24" id="theme-icon"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <span id="theme-label">Modo noche</span>
+    </button>
+  </div>
+
+  <!-- INPUT oculto para importar -->
+  <input type="file" id="import-file-input" accept=".json" style="display:none" />
+
+  <!-- ========================
+       PÁGINA: TODAS LAS LISTAS
+       ======================== -->
+  <div class="page active" id="page-home">
+    <!-- Copy informativo -->
+    <p id="hint-copy">💡 De preferencia el nombre de la lista debe ser el <strong>desencadenante del hábito</strong></p>
+
+    <!-- Contenedor de tarjetas de lista -->
+    <div class="lists-container" id="lists-container">
+      <!-- Inyectado por JS -->
+    </div>
+
+    <!-- Estado vacío -->
+    <div class="empty-state" id="home-empty" style="display:none">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M12 9v6"/></svg>
+      <p>Aún no tienes listas.<br/>Crea una para empezar.</p>
+    </div>
+  </div>
+
+  <!-- ========================
+       PÁGINA: DETALLE DE LISTA
+       ======================== -->
+  <div class="page" id="page-list">
+    <!-- Botón regresar -->
+    <button id="back-btn">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      Todas las listas
+    </button>
+
+    <h2 id="list-detail-title"></h2>
+    <p id="list-progress"></p>
+    <div id="list-progress-bar"><div id="list-progress-bar-fill" style="width:0%"></div></div>
+
+    <!-- Ítems -->
+    <div class="items-container" id="items-container">
+      <!-- Inyectado por JS -->
+    </div>
+
+    <!-- Estado vacío de ítems -->
+    <div class="empty-state" id="list-empty" style="display:none">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <p>Esta lista está vacía.<br/>Añade tu primer hábito.</p>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- FABs (flotantes) — se muestran/ocultan con JS -->
+<div class="fab-area" id="fab-home">
+  <button class="fab fab-primary" id="btn-new-list">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nueva lista
+  </button>
+</div>
+
+<div class="fab-area" id="fab-list" style="display:none">
+  <button class="fab fab-secondary" id="btn-reset-checks">
+    <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+    Reiniciar
+  </button>
+  <button class="fab fab-primary" id="btn-new-item">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nuevo hábito
+  </button>
+</div>
+
+<!-- ============================================================
+     MODAL GENÉRICO
+     ============================================================ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-sheet">
+    <h3 id="modal-title">Crear lista</h3>
+    <input class="modal-input" id="modal-input" type="text" placeholder="" maxlength="80" autocomplete="off" />
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modal-cancel">Cancelar</button>
+      <button class="btn-confirm" id="modal-confirm">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ESTADO DE LA APLICACIÓN
+   ============================================================ */
+
+// Datos guardados en localStorage
+let state = {
+  lists: [],          // [{ id, name, items: [{ id, name, done }] }]
+  currentListId: null
+};
+
+// Cargar estado persistido
+function loadState() {
+  try {
+    const saved = localStorage.getItem('habitos_state');
+    if (saved) state = JSON.parse(saved);
+  } catch (e) { /* ignorar */ }
+}
+
+// Persistir estado
+function saveState() {
+  localStorage.setItem('habitos_state', JSON.stringify(state));
+}
+
+// IDs únicos
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+/* ============================================================
+   REFERENCIAS DOM
+   ============================================================ */
+const pageHome        = document.getElementById('page-home');
+const pageList        = document.getElementById('page-list');
+const listsContainer  = document.getElementById('lists-container');
+const itemsContainer  = document.getElementById('items-container');
+const homeEmpty       = document.getElementById('home-empty');
+const listEmpty       = document.getElementById('list-empty');
+const listDetailTitle = document.getElementById('list-detail-title');
+const listProgress    = document.getElementById('list-progress');
+const progressFill    = document.getElementById('list-progress-bar-fill');
+const gearBtn         = document.getElementById('gear-btn');
+const settingsMenu    = document.getElementById('settings-menu');
+const fabHome         = document.getElementById('fab-home');
+const fabList         = document.getElementById('fab-list');
+const themeLabel      = document.getElementById('theme-label');
+
+/* ============================================================
+   NAVEGACIÓN ENTRE PÁGINAS
+   ============================================================ */
+function showPage(pageName) {
+  pageHome.classList.toggle('active', pageName === 'home');
+  pageList.classList.toggle('active', pageName === 'list');
+  fabHome.style.display = pageName === 'home' ? 'flex' : 'none';
+  fabList.style.display = pageName === 'list' ? 'flex' : 'none';
+}
+
+/* ============================================================
+   RENDER: PÁGINA HOME
+   ============================================================ */
+function renderHome() {
+  listsContainer.innerHTML = '';
+  const hasLists = state.lists.length > 0;
+  homeEmpty.style.display = hasLists ? 'none' : 'block';
+
+  state.lists.forEach((list) => {
+    const done  = list.items.filter(i => i.done).length;
+    const total = list.items.length;
+    const card  = createListCard(list, done, total);
+    listsContainer.appendChild(card);
+  });
+
+  initDragAndDrop(listsContainer, 'lists');
+}
+
+function createListCard(list, done, total) {
+  const card = document.createElement('div');
+  card.className = 'list-card';
+  card.dataset.id = list.id;
+
+  card.innerHTML = `
+    <span class="drag-handle" title="Arrastrar para reordenar">
+      <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2">
+        <circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/>
+        <circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/>
+        <circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>
+      </svg>
+    </span>
+    <span class="list-card-title">${escHtml(list.name)}</span>
+    ${total > 0 ? `<span class="list-count">${done}/${total}</span>` : ''}
+    <div class="card-actions">
+      <button class="icon-btn btn-rename" title="Renombrar" data-id="${list.id}">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg>
+      </button>
+      <button class="icon-btn btn-delete danger" title="Eliminar" data-id="${list.id}">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>
+    </div>
+  `;
+
+  // Abrir lista al hacer click en el título
+  card.querySelector('.list-card-title').addEventListener('click', () => openList(list.id));
+  card.querySelector('.list-count')?.addEventListener('click', () => openList(list.id));
+
+  // Renombrar
+  card.querySelector('.btn-rename').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openModal('Renombrar lista', list.name, (newName) => {
+      const l = state.lists.find(x => x.id === list.id);
+      if (l) { l.name = newName; saveState(); renderHome(); }
+    });
+  });
+
+  // Eliminar
+  card.querySelector('.btn-delete').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (confirm(`¿Eliminar la lista "${list.name}"?`)) {
+      state.lists = state.lists.filter(x => x.id !== list.id);
+      saveState(); renderHome();
+    }
+  });
+
+  return card;
+}
+
+/* ============================================================
+   ABRIR LISTA
+   ============================================================ */
+function openList(id) {
+  state.currentListId = id;
+  showPage('list');
+  renderListDetail();
+}
+
+/* ============================================================
+   RENDER: PÁGINA DETALLE DE LISTA
+   ============================================================ */
+function renderListDetail() {
+  const list = state.lists.find(l => l.id === state.currentListId);
+  if (!list) { showPage('home'); return; }
+
+  listDetailTitle.textContent = list.name;
+  itemsContainer.innerHTML = '';
+
+  const done  = list.items.filter(i => i.done).length;
+  const total = list.items.length;
+  listProgress.textContent = total > 0 ? `${done} de ${total} completados` : 'Sin hábitos aún';
+  progressFill.style.width = total > 0 ? `${Math.round((done / total) * 100)}%` : '0%';
+
+  listEmpty.style.display = total === 0 ? 'block' : 'none';
+
+  list.items.forEach((item) => {
+    const el = createHabitItem(item, list.id);
+    itemsContainer.appendChild(el);
+  });
+
+  initDragAndDrop(itemsContainer, 'items');
+}
+
+function createHabitItem(item, listId) {
+  const div = document.createElement('div');
+  div.className = `habit-item${item.done ? ' done' : ''}`;
+  div.dataset.id = item.id;
+
+  div.innerHTML = `
+    <span class="drag-handle" title="Arrastrar">
+      <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2">
+        <circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/>
+        <circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/>
+        <circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>
+      </svg>
+    </span>
+    <span class="check-wrap">
+      <button class="custom-check${item.done ? ' checked' : ''}" aria-label="Completar" data-id="${item.id}">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+    </span>
+    <span class="habit-name">${escHtml(item.name)}</span>
+    <div class="card-actions">
+      <button class="icon-btn btn-rename-item" title="Renombrar" data-id="${item.id}">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg>
+      </button>
+      <button class="icon-btn btn-delete-item danger" title="Eliminar" data-id="${item.id}">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>
+    </div>
+  `;
+
+  // Toggle check
+  div.querySelector('.custom-check').addEventListener('click', () => {
+    const list = state.lists.find(l => l.id === listId);
+    const it   = list?.items.find(i => i.id === item.id);
+    if (it) { it.done = !it.done; saveState(); renderListDetail(); }
+  });
+
+  // Renombrar ítem
+  div.querySelector('.btn-rename-item').addEventListener('click', () => {
+    openModal('Renombrar hábito', item.name, (newName) => {
+      const list = state.lists.find(l => l.id === listId);
+      const it   = list?.items.find(i => i.id === item.id);
+      if (it) { it.name = newName; saveState(); renderListDetail(); }
+    });
+  });
+
+  // Eliminar ítem
+  div.querySelector('.btn-delete-item').addEventListener('click', () => {
+    const list = state.lists.find(l => l.id === listId);
+    if (list) {
+      list.items = list.items.filter(i => i.id !== item.id);
+      saveState(); renderListDetail();
+    }
+  });
+
+  return div;
+}
+
+/* ============================================================
+   DRAG & DROP — TÁCTIL Y ESCRITORIO
+   ============================================================ */
+function initDragAndDrop(container, mode) {
+  let dragging = null;
+
+  // ─── ESCRITORIO (HTML5) ────────────────────────────────────
+  container.querySelectorAll('.drag-handle').forEach(handle => {
+    const card = handle.closest('.list-card, .habit-item');
+    card.setAttribute('draggable', 'true');
+
+    card.addEventListener('dragstart', (e) => {
+      dragging = card;
+      setTimeout(() => card.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      dragging = null;
+      persistOrder(container, mode);
+    });
+  });
+
+  container.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    const target = e.target.closest('.list-card, .habit-item');
+    if (target && target !== dragging) {
+      container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      target.classList.add('drag-over');
+      const bounding = target.getBoundingClientRect();
+      const offset   = bounding.y + bounding.height / 2;
+      if (e.clientY - offset > 0) {
+        container.insertBefore(dragging, target.nextSibling);
+      } else {
+        container.insertBefore(dragging, target);
+      }
+    }
+  });
+
+  container.addEventListener('dragleave', (e) => {
+    if (!container.contains(e.relatedTarget)) {
+      container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    }
+  });
+
+  container.addEventListener('drop', (e) => {
+    e.preventDefault();
+    container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    persistOrder(container, mode);
+  });
+
+  // ─── TÁCTIL ───────────────────────────────────────────────
+  container.querySelectorAll('.drag-handle').forEach(handle => {
+    let touchCard = null, clone = null, startY = 0, scrollParent = document.documentElement;
+
+    handle.addEventListener('touchstart', (e) => {
+      touchCard = handle.closest('.list-card, .habit-item');
+      startY = e.touches[0].clientY;
+      touchCard.classList.add('dragging');
+
+      // Clonar para visual mientras se arrastra
+      const rect = touchCard.getBoundingClientRect();
+      clone = touchCard.cloneNode(true);
+      clone.style.cssText = `
+        position:fixed; left:${rect.left}px; top:${rect.top}px;
+        width:${rect.width}px; opacity:.85; pointer-events:none;
+        z-index:9999; border-radius:14px; transform:scale(1.02);
+        box-shadow: 0 8px 32px rgba(0,0,0,.2);
+        transition: none;
+      `;
+      document.body.appendChild(clone);
+    }, { passive: true });
+
+    handle.addEventListener('touchmove', (e) => {
+      if (!touchCard || !clone) return;
+      const touch = e.touches[0];
+      const dy    = touch.clientY - startY;
+      const rect  = touchCard.getBoundingClientRect();
+      clone.style.top = `${rect.top + dy}px`;
+
+      // Encontrar elemento bajo el dedo
+      clone.style.display = 'none';
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      clone.style.display = '';
+      const target = el?.closest('.list-card, .habit-item');
+      if (target && target !== touchCard) {
+        container.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over'));
+        target.classList.add('drag-over');
+        const bounding = target.getBoundingClientRect();
+        if (touch.clientY > bounding.top + bounding.height / 2) {
+          container.insertBefore(touchCard, target.nextSibling);
+        } else {
+          container.insertBefore(touchCard, target);
+        }
+      }
+    }, { passive: true });
+
+    handle.addEventListener('touchend', () => {
+      if (!touchCard) return;
+      touchCard.classList.remove('dragging');
+      container.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over'));
+      clone?.remove();
+      touchCard = null; clone = null;
+      persistOrder(container, mode);
+    });
+  });
+}
+
+// Persistir nuevo orden tras drag
+function persistOrder(container, mode) {
+  if (mode === 'lists') {
+    const newOrder = [...container.querySelectorAll('.list-card')].map(el => el.dataset.id);
+    state.lists = newOrder.map(id => state.lists.find(l => l.id === id)).filter(Boolean);
+    saveState();
+  } else if (mode === 'items') {
+    const list = state.lists.find(l => l.id === state.currentListId);
+    if (!list) return;
+    const newOrder = [...container.querySelectorAll('.habit-item')].map(el => el.dataset.id);
+    list.items = newOrder.map(id => list.items.find(i => i.id === id)).filter(Boolean);
+    saveState();
+  }
+}
+
+/* ============================================================
+   MODAL GENÉRICO
+   ============================================================ */
+const modalOverlay = document.getElementById('modal-overlay');
+const modalTitle   = document.getElementById('modal-title');
+const modalInput   = document.getElementById('modal-input');
+const modalConfirm = document.getElementById('modal-confirm');
+const modalCancel  = document.getElementById('modal-cancel');
+
+let modalCallback = null;
+
+function openModal(title, defaultValue, callback) {
+  modalTitle.textContent = title;
+  modalInput.value = defaultValue || '';
+  modalCallback = callback;
+  modalOverlay.classList.add('open');
+  setTimeout(() => modalInput.focus(), 100);
+}
+
+function closeModal() {
+  modalOverlay.classList.remove('open');
+  modalCallback = null;
+}
+
+function confirmModal() {
+  const val = modalInput.value.trim();
+  if (!val) { modalInput.focus(); return; }
+  if (modalCallback) modalCallback(val);
+  closeModal();
+}
+
+modalConfirm.addEventListener('click', confirmModal);
+modalCancel.addEventListener('click', closeModal);
+modalInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmModal(); });
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+/* ============================================================
+   ACCIONES: HOME
+   ============================================================ */
+document.getElementById('btn-new-list').addEventListener('click', () => {
+  openModal('Nueva lista', '', (name) => {
+    state.lists.push({ id: uid(), name, items: [] });
+    saveState(); renderHome();
+  });
+});
+
+/* ============================================================
+   ACCIONES: DETALLE DE LISTA
+   ============================================================ */
+document.getElementById('back-btn').addEventListener('click', () => {
+  state.currentListId = null;
+  showPage('home');
+  renderHome();
+});
+
+document.getElementById('btn-new-item').addEventListener('click', () => {
+  openModal('Nuevo hábito', '', (name) => {
+    const list = state.lists.find(l => l.id === state.currentListId);
+    if (list) { list.items.push({ id: uid(), name, done: false }); saveState(); renderListDetail(); }
+  });
+});
+
+document.getElementById('btn-reset-checks').addEventListener('click', () => {
+  const list = state.lists.find(l => l.id === state.currentListId);
+  if (!list) return;
+  list.items.forEach(i => i.done = false);
+  saveState();
+  renderListDetail();
+});
+
+/* ============================================================
+   ENGRANE & MENÚ
+   ============================================================ */
+gearBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  settingsMenu.classList.toggle('open');
+});
+
+document.addEventListener('click', (e) => {
+  if (!settingsMenu.contains(e.target) && e.target !== gearBtn) {
+    settingsMenu.classList.remove('open');
+  }
+});
+
+/* ============================================================
+   TEMA: DÍA / NOCHE
+   ============================================================ */
+function applyTheme(dark) {
+  const html = document.documentElement;
+  const body = document.body;
+  const bgDark  = '#1a1815';
+  const bgLight = '#f7f4ef';
+  if (dark) {
+    html.setAttribute('data-theme', 'dark');
+    html.style.background = bgDark;
+    body.style.background  = bgDark;
+    // Actualizar barra de estado iOS
+    document.getElementById('meta-theme-color').setAttribute('content', bgDark);
+  } else {
+    html.removeAttribute('data-theme');
+    html.style.background = bgLight;
+    body.style.background  = bgLight;
+    document.getElementById('meta-theme-color').setAttribute('content', bgLight);
+  }
+  themeLabel.textContent = dark ? 'Modo día' : 'Modo noche';
+  localStorage.setItem('habitos_theme', dark ? 'dark' : 'light');
+}
+
+document.getElementById('btn-theme').addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  applyTheme(!isDark);
+  settingsMenu.classList.remove('open');
+});
+
+// Restaurar tema guardado
+(function() {
+  const saved = localStorage.getItem('habitos_theme');
+  if (saved === 'dark') applyTheme(true);
+})();
+
+/* ============================================================
+   EXPORTAR LISTAS
+   ============================================================ */
+document.getElementById('btn-export').addEventListener('click', () => {
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `habitos_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  settingsMenu.classList.remove('open');
+});
+
+/* ============================================================
+   IMPORTAR LISTAS
+   ============================================================ */
+const importInput = document.getElementById('import-file-input');
+
+document.getElementById('btn-import').addEventListener('click', () => {
+  importInput.click();
+  settingsMenu.classList.remove('open');
+});
+
+importInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!Array.isArray(parsed.lists)) throw new Error('Formato inválido');
+      if (confirm(`¿Importar ${parsed.lists.length} lista(s)? Esto reemplazará tus listas actuales.`)) {
+        state = parsed;
+        saveState();
+        showPage('home');
+        renderHome();
+      }
+    } catch {
+      alert('El archivo no es válido. Asegúrate de exportar desde esta misma aplicación.');
+    }
+  };
+  reader.readAsText(file);
+  importInput.value = '';
+});
+
+/* ============================================================
+   HELPER: ESCAPAR HTML
+   ============================================================ */
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+loadState();
+showPage('home');
+renderHome();
+
+/* ============================================================
+   REGISTRO DEL SERVICE WORKER — inline Blob
+   Se inyecta el SW directamente como Blob URL para funcionar
+   en cualquier origen, incluyendo previews y file://
+   ============================================================ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swCode = `/* ============================================================
+   SERVICE WORKER — Hábitos PWA
+   Estrategia: Cache-first para assets, Network-first para
+   navegación. Funciona 100% offline tras la primera carga.
+   ============================================================ */
+
+const CACHE_NAME = 'habitos-v1';
+
+// Assets a cachear en la instalación
+const PRECACHE_ASSETS = [
+  './index.html',
+  './manifest.json',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+/* ── INSTALL: pre-cachear todos los assets ── */
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(PRECACHE_ASSETS);
+    })
+  );
+  // Activar inmediatamente sin esperar a que se cierren otras pestañas
+  self.skipWaiting();
+});
+
+/* ── ACTIVATE: limpiar caches viejos ── */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
+  // Tomar control de todos los clientes inmediatamente
+  self.clients.claim();
+});
+
+/* ── FETCH: Cache-first con fallback a red ── */
+self.addEventListener('fetch', (event) => {
+  // Solo manejar peticiones GET
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+
+      // Si no está en cache, buscar en red y cachear la respuesta
+      return fetch(event.request)
+        .then((response) => {
+          // Solo cachear respuestas válidas
+          if (!response || response.status !== 200 || response.type === 'error') {
+            return response;
+          }
+          const cloned = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+          return response;
+        })
+        .catch(() => {
+          // Sin red y sin cache: devolver index.html como fallback
+          if (event.request.destination === 'document') {
+            return caches.match('./index.html');
+          }
+        });
+    })
+  );
+});
+`;
+    const blob   = new Blob([swCode], { type: 'application/javascript' });
+    const swUrl  = URL.createObjectURL(blob);
+
+    navigator.serviceWorker.register(swUrl)
+      .then(reg => {
+        console.log('[SW] Registrado via Blob:', reg.scope);
+        // Revocar URL del blob tras registro exitoso
+        URL.revokeObjectURL(swUrl);
+      })
+      .catch(err => console.warn('[SW] Error:', err));
+  });
+}
+</script>
+</body>
+</html>
